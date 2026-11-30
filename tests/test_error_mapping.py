@@ -43,18 +43,17 @@ def test_http_401_without_an_error_code_is_an_api_error_with_the_status() -> Non
     assert caught.value.error_code is None
 
 
-def test_rate_limit_reads_retry_after_and_reset_headers() -> None:
+def test_rate_limit_reads_the_retry_after_header() -> None:
     response = make_response(
         429,
         {"err": "rate_limit_exceeded", "message": "Slow down"},
-        headers={"retry-after": "7", "x-ratelimit-reset": "2026-01-01T10:00:00Z"},
+        headers={"retry-after": "7"},
     )
 
     with pytest.raises(RateLimitError) as caught:
         raise_for_api_error(response)
 
     assert caught.value.retry_after_seconds == 7
-    assert caught.value.reset_at is not None
 
 
 def test_rate_limit_without_headers_has_no_wait_hint() -> None:
@@ -62,7 +61,6 @@ def test_rate_limit_without_headers_has_no_wait_hint() -> None:
         raise_for_api_error(make_response(429, text="too many"))
 
     assert caught.value.retry_after_seconds is None
-    assert caught.value.reset_at is None
 
 
 def test_unknown_server_error_keeps_the_status_code() -> None:

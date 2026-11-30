@@ -10,6 +10,9 @@ class AccountClient:
 
     _REGISTER_PATH = "/api/tforge/user/register"
 
+    _USERNAME_FIELD = "username"
+    _PASSWORD_FIELD = "password"
+
     def __init__(
         self,
         base_url: str,
@@ -19,7 +22,5 @@ class AccountClient:
         self._transport = ApiTransport(base_url, session, timeout_seconds)
 
     def register_user(self, username: str, password: str) -> None:
-        # The response is not needed: the caller already knows the username it sent.
-        self._transport.request_with_retry(
-            "POST", self._REGISTER_PATH, {"username": username, "password": password}
-        )
+        body: dict[str, object] = {self._USERNAME_FIELD: username, self._PASSWORD_FIELD: password}
+        self._transport.post(self._REGISTER_PATH, body)

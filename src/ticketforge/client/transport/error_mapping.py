@@ -1,9 +1,7 @@
-from datetime import datetime
 from typing import Optional
 
 import requests
 
-from ticketforge.types.api_models import parse_timestamp
 from ticketforge.types.errors import (
     RateLimitError,
     TicketForgeApiError,
@@ -24,11 +22,7 @@ def raise_for_api_error(response: requests.Response) -> None:
     error_code, message = _read_error_body(response)
 
     if status == 429 or error_code == RATE_LIMIT_ERROR_CODE:
-        raise RateLimitError(
-            message,
-            reset_at=_read_reset_time(response),
-            retry_after_seconds=_read_retry_after(response),
-        )
+        raise RateLimitError(message, retry_after_seconds=_read_retry_after(response))
     if error_code in VALIDATION_ERROR_CODES:
         raise TicketValidationError(message)
     raise TicketForgeApiError(message, status, error_code)
@@ -40,20 +34,14 @@ def _read_error_body(response: requests.Response) -> tuple[Optional[str], str]:
     try:
         body = response.json()
     except ValueError:
-        return None, fallback_message
+        body = None
     if not isinstance(body, dict):
         return None, fallback_message
-    error_code = body.get("err")
-    message = body.get("message")
+    error_code, message = body.get("err"), body.get("message")
     return (
         error_code if isinstance(error_code, str) else None,
         message if isinstance(message, str) else fallback_message,
     )
-
-
-def _read_reset_time(response: requests.Response) -> Optional[datetime]:
-    reset_header = response.headers.get("x-ratelimit-reset")
-    return parse_timestamp(reset_header) if reset_header else None
 
 
 def _read_retry_after(response: requests.Response) -> Optional[int]:

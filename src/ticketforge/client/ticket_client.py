@@ -1,15 +1,9 @@
-from typing import Mapping, Optional, Sequence, cast
+from typing import Mapping, Optional, Sequence
 
 import requests
 
 from ticketforge.client.transport.api_transport import DEFAULT_TIMEOUT_SECONDS, ApiTransport
-from ticketforge.types.api_models import (
-    Ticket,
-    TicketPage,
-    TicketStage,
-    WorkItemEnvelopePayload,
-    WorkItemListPayload,
-)
+from ticketforge.types.api_models import Ticket, TicketPage, TicketStage
 
 
 class TicketClient:
@@ -18,6 +12,15 @@ class TicketClient:
     _LIST_MINE_PATH = "/api/tforge/workitems/mine"
     _PUBLISH_PATH = "/api/tforge/workitem/publish"
     _WORKITEM_PATH = "/api/tforge/workitem/{ref}"
+
+    _LIMIT_FIELD = "limit"
+    _CURSOR_FIELD = "cursor"
+    _TITLE_FIELD = "title"
+    _DESCRIPTION_FIELD = "description"
+    _STAGE_FIELD = "stage"
+    _DEPENDS_ON_FIELD = "dependsOn"
+    _CUSTOM_FIELDS_FIELD = "customFields"
+
     def __init__(
         self,
         base_url: str,
@@ -37,21 +40,21 @@ class TicketClient:
     ) -> TicketPage:
         query: dict[str, object] = {}
         if limit is not None:
-            query["limit"] = limit
+            query[self._LIMIT_FIELD] = limit
         if cursor is not None:
-            query["cursor"] = cursor
-        response = self._transport.request_with_retry("GET", self._LIST_MINE_PATH, query=query)
-        payload = cast(WorkItemListPayload, response.json())
+            query[self._CURSOR_FIELD] = cursor
+        response = self._transport.get(self._LIST_MINE_PATH, query)
+        payload = response.json()
         pagination = payload["pagination"]
         return TicketPage(
             tickets=tuple(Ticket.from_payload(item) for item in payload["workitems"]),
-            limit=pagination["limit"],
+            limit=pagination[self._LIMIT_FIELD],
             has_more=pagination["hasMore"],
             next_cursor=pagination.get("nextCursor"),
         )
 
     def get_ticket(self, ref: str) -> Ticket:
-        response = self._transport.request_with_retry("GET", self._WORKITEM_PATH.format(ref=ref))
+        response = self._transport.get(self._WORKITEM_PATH.format(ref=ref))
         return self._parse_ticket(response)
 
     def create_ticket(
@@ -61,14 +64,14 @@ class TicketClient:
         depends_on: Sequence[str] = (),
         custom_fields: Optional[Mapping[str, str]] = None,
     ) -> Ticket:
-        body: dict[str, object] = {"title": title}
+        body: dict[str, object] = {self._TITLE_FIELD: title}
         if description is not None:
-            body["description"] = description
+            body[self._DESCRIPTION_FIELD] = description
         if depends_on:
-            body["dependsOn"] = list(depends_on)
+            body[self._DEPENDS_ON_FIELD] = list(depends_on)
         if custom_fields:
-            body["customFields"] = dict(custom_fields)
-        response = self._transport.request_with_retry("POST", self._PUBLISH_PATH, body)
+            body[self._CUSTOM_FIELDS_FIELD] = dict(custom_fields)
+        response = self._transport.post(self._PUBLISH_PATH, body)
         return self._parse_ticket(response)
 
     def update_ticket(
@@ -82,18 +85,15 @@ class TicketClient:
     ) -> Ticket:
         # The API replaces the whole set: omitted or empty custom fields erase every value.
         body: dict[str, object] = {
-            "title": title,
-            "description": description,
-            "stage": stage.value,
-            "dependsOn": list(depends_on),
-            "customFields": dict(custom_fields or {}),
+            self._TITLE_FIELD: title,
+            self._DESCRIPTION_FIELD: description,
+            self._STAGE_FIELD: stage.value,
+            self._DEPENDS_ON_FIELD: list(depends_on),
+            self._CUSTOM_FIELDS_FIELD: dict(custom_fields or {}),
         }
-        response = self._transport.request_with_retry(
-            "PUT", self._WORKITEM_PATH.format(ref=ref), body
-        )
+        response = self._transport.put(self._WORKITEM_PATH.format(ref=ref), body)
         return self._parse_ticket(response)
 
     @staticmethod
     def _parse_ticket(response: requests.Response) -> Ticket:
-        payload = cast(WorkItemEnvelopePayload, response.json())
-        return Ticket.from_payload(payload["workitem"])
+        return Ticket.from_payload(response.json()["workitem"])

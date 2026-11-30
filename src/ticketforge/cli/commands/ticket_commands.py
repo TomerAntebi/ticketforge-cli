@@ -15,6 +15,18 @@ from ticketforge.client.ticket_client import TicketClient
 from ticketforge.types.api_models import TicketPage, TicketStage
 from ticketforge.services.ticket_service import TicketService
 
+_LIST_COMMAND = "list"
+_SHOW_COMMAND = "show"
+_CREATE_COMMAND = "create"
+_UPDATE_COMMAND = "update"
+
+_TITLE_ARGUMENT = "title"
+_TITLE_FLAG = "--title"
+_DESCRIPTION_FLAG = "--description"
+_STAGE_FLAG = "--stage"
+_DEPENDS_ON_FLAG = "--depends-on"
+_REFERENCE_METAVAR = "REF"
+
 
 # --- Service wiring -----------------------------------------------------------
 def create_ticket_service(store: SettingsStore) -> TicketService:
@@ -38,44 +50,48 @@ def add_custom_field_option(command: argparse.ArgumentParser, help_text: str) ->
         "--custom-field",
         action="append",
         type=parse_custom_field_assignment,
-        default=None,
         dest="custom_fields",
         metavar="NAME=VALUE",
         help=help_text,
     )
 
 
+def add_ticket_ref_argument(command: argparse.ArgumentParser) -> None:
+    command.add_argument("ref", help="ticket ref, for example TF-821")
+
+
+
 def add_ticket_parsers(
     subcommands: "argparse._SubParsersAction[argparse.ArgumentParser]",
 ) -> None:
-    list_command = subcommands.add_parser("list", help="list your tickets")
+    list_command = subcommands.add_parser(_LIST_COMMAND, help="list your tickets")
     list_command.add_argument(
         "--limit", type=int, help="tickets per page, 1-5 (the API maximum is 5)"
     )
     list_command.add_argument("--all", action="store_true", help="list every ticket without paging")
     list_command.set_defaults(handler=handle_list)
 
-    show = subcommands.add_parser("show", help="show the details of a ticket")
-    show.add_argument("ref", help="ticket ref, for example TF-821")
+    show = subcommands.add_parser(_SHOW_COMMAND, help="show the details of a ticket")
+    add_ticket_ref_argument(show)
     show.set_defaults(handler=handle_show)
 
-    create = subcommands.add_parser("create", help="create a ticket")
-    create.add_argument("title")
-    create.add_argument("--description")
-    create.add_argument("--depends-on", nargs="+", default=(), metavar="REF")
+    create = subcommands.add_parser(_CREATE_COMMAND, help="create a ticket")
+    create.add_argument(_TITLE_ARGUMENT)
+    create.add_argument(_DESCRIPTION_FLAG)
+    create.add_argument(_DEPENDS_ON_FLAG, nargs="+", default=(), metavar=_REFERENCE_METAVAR)
     add_custom_field_option(create, "set a custom field (repeatable)")
     create.set_defaults(handler=handle_create)
 
-    update = subcommands.add_parser("update", help="update a ticket")
-    update.add_argument("ref", help="ticket ref, for example TF-821")
-    update.add_argument("--title")
-    update.add_argument("--description")
-    update.add_argument("--stage", choices=[stage.value for stage in TicketStage])
+    update = subcommands.add_parser(_UPDATE_COMMAND, help="update a ticket")
+    add_ticket_ref_argument(update)
+    update.add_argument(_TITLE_FLAG)
+    update.add_argument(_DESCRIPTION_FLAG)
+    update.add_argument(_STAGE_FLAG, choices=[stage.value for stage in TicketStage])
     update.add_argument(
-        "--depends-on",
+        _DEPENDS_ON_FLAG,
         nargs="*",
         default=None,
-        metavar="REF",
+        metavar=_REFERENCE_METAVAR,
         help="replace dependencies; pass no refs to clear them",
     )
     add_custom_field_option(update, "set a custom field (repeatable); an empty VALUE clears it")

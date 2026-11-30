@@ -32,10 +32,6 @@ class WorkItemPayload(TypedDict):
     customFields: NotRequired[dict[str, str]]
 
 
-class WorkItemEnvelopePayload(TypedDict):
-    workitem: WorkItemPayload
-
-
 class CustomFieldPayload(TypedDict):
     id: str
     name: str
@@ -43,25 +39,6 @@ class CustomFieldPayload(TypedDict):
     type: str
     created: str
     updated: str
-
-
-class CustomFieldEnvelopePayload(TypedDict):
-    customField: CustomFieldPayload
-
-
-class CustomFieldListPayload(TypedDict):
-    customFields: list[CustomFieldPayload]
-
-
-class PaginationPayload(TypedDict):
-    limit: int
-    hasMore: bool
-    nextCursor: NotRequired[str]
-
-
-class WorkItemListPayload(TypedDict):
-    workitems: list[WorkItemPayload]
-    pagination: PaginationPayload
 
 
 @dataclass(frozen=True)

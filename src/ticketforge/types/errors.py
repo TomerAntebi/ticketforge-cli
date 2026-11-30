@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Optional
 
 
@@ -21,18 +20,12 @@ class TicketValidationError(TicketForgeError):
 class RateLimitError(TicketForgeError):
     """Too many requests (HTTP 429).
 
-    `retry_after_seconds` comes from the Retry-After header and `reset_at` from
-    x-ratelimit-reset, so callers can decide whether waiting is worthwhile.
+    `retry_after_seconds` comes from the Retry-After header, so callers can decide
+    whether waiting is worthwhile.
     """
 
-    def __init__(
-        self,
-        message: str,
-        reset_at: Optional[datetime] = None,
-        retry_after_seconds: Optional[int] = None,
-    ) -> None:
+    def __init__(self, message: str, retry_after_seconds: Optional[int] = None) -> None:
         super().__init__(message)
-        self.reset_at = reset_at
         self.retry_after_seconds = retry_after_seconds
 
 

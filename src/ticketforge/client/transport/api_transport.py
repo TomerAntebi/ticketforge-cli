@@ -36,24 +36,30 @@ class ApiTransport:
         json_body: Optional[dict[str, object]] = None,
         query: Optional[dict[str, object]] = None,
     ) -> requests.Response:
-        return retry_on_rate_limit(lambda: self._request(method, path, json_body, query))
+        def send_once() -> requests.Response:
+            try:
+                response = self._session.request(
+                    method,
+                    f"{self._base_url}{path}",
+                    json=json_body,
+                    params=query,
+                    timeout=self._timeout_seconds,
+                )
+            except requests.RequestException as error:
+                raise TicketForgeConnectionError(str(error)) from error
+            raise_for_api_error(response)
+            return response
 
-    def _request(
-        self,
-        method: str,
-        path: str,
-        json_body: Optional[dict[str, object]],
-        query: Optional[dict[str, object]],
-    ) -> requests.Response:
-        try:
-            response = self._session.request(
-                method,
-                f"{self._base_url}{path}",
-                json=json_body,
-                params=query,
-                timeout=self._timeout_seconds,
-            )
-        except requests.RequestException as error:
-            raise TicketForgeConnectionError(str(error)) from error
-        raise_for_api_error(response)
-        return response
+        return retry_on_rate_limit(send_once)
+
+    def get(self, path: str, query: Optional[dict[str, object]] = None) -> requests.Response:
+        return self.request_with_retry("GET", path, query=query)
+
+    def post(self, path: str, json_body: dict[str, object]) -> requests.Response:
+        return self.request_with_retry("POST", path, json_body)
+
+    def put(self, path: str, json_body: dict[str, object]) -> requests.Response:
+        return self.request_with_retry("PUT", path, json_body)
+
+    def delete(self, path: str) -> requests.Response:
+        return self.request_with_retry("DELETE", path)
