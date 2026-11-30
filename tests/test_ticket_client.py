@@ -7,11 +7,11 @@ import ticketforge.client.transport.api_transport as transport_module
 from tests.conftest import FakeSession, make_response, workitem_payload
 from ticketforge.client.transport.rate_limit import retry_on_rate_limit
 from ticketforge.client.ticket_client import TicketClient
-from ticketforge.exceptions.errors import (
-    AuthenticationError,
+from ticketforge.types.errors import (
+    TicketForgeApiError,
     TicketForgeConnectionError,
 )
-from ticketforge.models.api_models import TicketStage
+from ticketforge.types.api_models import TicketStage
 
 BASE_URL = "https://example.test"
 
@@ -120,11 +120,13 @@ def test_network_failure_becomes_a_connection_error(network_error: Exception) ->
         make_client(session).get_ticket("TF-1")
 
 
-def test_wrong_credentials_raise_authentication_error() -> None:
+def test_wrong_credentials_raise_an_unauthorized_api_error() -> None:
     session = FakeSession(make_response(401, {"err": "unauthorized", "message": "Bad login"}))
 
-    with pytest.raises(AuthenticationError):
+    with pytest.raises(TicketForgeApiError) as caught:
         make_client(session).fetch_ticket_page()
+
+    assert caught.value.error_code == "unauthorized"
 
 
 def test_rate_limited_request_is_retried_and_then_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:

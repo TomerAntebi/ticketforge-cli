@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from ticketforge.config.settings import Settings, SettingsStore
-from ticketforge.exceptions.errors import ConfigurationError
+from ticketforge.cli.settings import Settings, SettingsStore
+from ticketforge.types.errors import ConfigurationError
 
 SETTINGS = Settings(base_url="https://example.test", username="tomer", password="secret")
 

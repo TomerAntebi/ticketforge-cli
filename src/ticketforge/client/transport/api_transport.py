@@ -4,7 +4,7 @@ import requests
 
 from ticketforge.client.transport.error_mapping import raise_for_api_error
 from ticketforge.client.transport.rate_limit import retry_on_rate_limit
-from ticketforge.exceptions.errors import TicketForgeConnectionError
+from ticketforge.types.errors import TicketForgeConnectionError
 
 DEFAULT_TIMEOUT_SECONDS = 10.0
 

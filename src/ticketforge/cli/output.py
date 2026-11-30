@@ -2,7 +2,7 @@ import os
 import sys
 from typing import Sequence, TextIO
 
-from ticketforge.models.api_models import Ticket, TicketStage
+from ticketforge.types.api_models import CustomField, Ticket, TicketStage
 
 RESET = "\033[0m"
 BOLD = "\033[1m"
@@ -63,7 +63,34 @@ def format_ticket_details(ticket: Ticket) -> str:
         ("Created", ticket.created.strftime(DATE_FORMAT)),
         ("Updated", ticket.updated.strftime(DATE_FORMAT) if ticket.updated else EMPTY_VALUE),
         ("Depends on", ", ".join(ticket.depends_on) or EMPTY_VALUE),
+        (
+            "Custom fields",
+            ", ".join(f"{name}={value}" for name, value in ticket.custom_fields.items())
+            or EMPTY_VALUE,
+        ),
         ("Description", ticket.description or EMPTY_VALUE),
     ]
     label_width = max(len(label) for label, _ in rows)
     return "\n".join(f"{label.ljust(label_width)}  {value}" for label, value in rows)
+
+
+def format_custom_field_details(custom_field: CustomField) -> str:
+    rows = [
+        ("Id", colorize(custom_field.id, BOLD)),
+        ("Name", custom_field.name),
+        ("Label", custom_field.label),
+        ("Type", custom_field.type),
+        ("Created", custom_field.created.strftime(DATE_FORMAT)),
+    ]
+    label_width = max(len(label) for label, _ in rows)
+    return "\n".join(f"{label.ljust(label_width)}  {value}" for label, value in rows)
+
+
+def format_custom_field_table(custom_fields: Sequence[CustomField]) -> str:
+    header = ("ID", "NAME", "LABEL", "TYPE")
+    rows = [(field.id, field.name, field.label, field.type) for field in custom_fields]
+    widths = [max(len(row[column]) for row in [header, *rows]) for column in range(len(header))]
+    lines = [colorize("  ".join(value.ljust(width) for value, width in zip(header, widths)), BOLD)]
+    for row in rows:
+        lines.append("  ".join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
+    return "\n".join(lines)

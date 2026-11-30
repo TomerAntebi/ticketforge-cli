@@ -14,20 +14,8 @@ class TicketForgeConnectionError(TicketForgeError):
     """The request never reached the API (network down, timeout, DNS)."""
 
 
-class AuthenticationError(TicketForgeError):
-    """Credentials were rejected (HTTP 401)."""
-
-
-class TicketNotFoundError(TicketForgeError):
-    """The ticket ref does not exist. The API reports this as HTTP 400, not 404."""
-
-
 class TicketValidationError(TicketForgeError):
     """The API rejected the request input (bad body, bad cursor, missing fields)."""
-
-
-class UsernameTakenError(TicketForgeError):
-    """Registration failed because the username already exists."""
 
 
 class RateLimitError(TicketForgeError):
@@ -49,8 +37,14 @@ class RateLimitError(TicketForgeError):
 
 
 class TicketForgeApiError(TicketForgeError):
-    """Any other non-success response."""
+    """Any non-success response without a dedicated type.
 
-    def __init__(self, message: str, status_code: int) -> None:
+    `error_code` is the API's `err` value (for example "not_found", "user_exists",
+    "duplicate", "unauthorized"). The API reports most failures as HTTP 400, so the
+    code, not the status, tells them apart. It is None when the body had no code.
+    """
+
+    def __init__(self, message: str, status_code: int, error_code: Optional[str] = None) -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.error_code = error_code

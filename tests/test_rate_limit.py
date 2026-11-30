@@ -10,7 +10,7 @@ from ticketforge.client.transport.rate_limit import (
     MAX_WAIT_SECONDS,
     retry_on_rate_limit,
 )
-from ticketforge.exceptions.errors import RateLimitError, TicketNotFoundError
+from ticketforge.types.errors import RateLimitError, TicketForgeApiError
 
 
 def sender_that_returns(*outcomes: Union[requests.Response, Exception]) -> Callable[[], requests.Response]:
@@ -93,9 +93,9 @@ def test_refuses_to_wait_longer_than_the_maximum() -> None:
 
 def test_other_errors_are_not_retried() -> None:
     sleeps: list[float] = []
-    send = sender_that_returns(TicketNotFoundError("missing"))
+    send = sender_that_returns(TicketForgeApiError("missing", 400, "not_found"))
 
-    with pytest.raises(TicketNotFoundError):
+    with pytest.raises(TicketForgeApiError):
         retry_on_rate_limit(send, sleep=sleeps.append)
 
     assert send.calls == 1  # type: ignore[attr-defined]

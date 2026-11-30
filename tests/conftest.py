@@ -2,13 +2,13 @@
 
 import json
 from datetime import datetime, timezone
-from typing import Any, Optional, Sequence, Union
+from typing import Any, Mapping, Optional, Sequence, Union
 
 import pytest
 import requests
 
-from ticketforge.exceptions.errors import TicketForgeError, TicketNotFoundError
-from ticketforge.models.api_models import Ticket, TicketPage, TicketStage
+from ticketforge.types.api_models import Ticket, TicketPage, TicketStage
+from ticketforge.types.errors import TicketForgeApiError, TicketForgeError
 
 
 @pytest.fixture(autouse=True)
@@ -133,7 +133,7 @@ class FakeGateway:
     def get_ticket(self, ref: str) -> Ticket:
         # Same failure the real client raises for an unknown ref.
         if ref not in self.tickets:
-            raise TicketNotFoundError(f"{ref} not found")
+            raise TicketForgeApiError(f"{ref} not found", 400, "not_found")
         return self.tickets[ref]
 
     def create_ticket(
@@ -141,9 +141,15 @@ class FakeGateway:
         title: str,
         description: Optional[str] = None,
         depends_on: Sequence[str] = (),
+        custom_fields: Optional[Mapping[str, str]] = None,
     ) -> Ticket:
         self.created.append(
-            {"title": title, "description": description, "depends_on": depends_on}
+            {
+                "title": title,
+                "description": description,
+                "depends_on": depends_on,
+                "custom_fields": custom_fields,
+            }
         )
         return make_ticket(title=title, description=description)
 
@@ -154,6 +160,7 @@ class FakeGateway:
         description: Optional[str],
         stage: TicketStage,
         depends_on: Sequence[str] = (),
+        custom_fields: Optional[Mapping[str, str]] = None,
     ) -> Ticket:
         self.updated.append(
             {
@@ -162,6 +169,7 @@ class FakeGateway:
                 "description": description,
                 "stage": stage,
                 "depends_on": depends_on,
+                "custom_fields": custom_fields,
             }
         )
         return make_ticket(ref=ref, title=title, description=description, stage=stage)

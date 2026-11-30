@@ -1,9 +1,9 @@
-from typing import Optional, Sequence, cast
+from typing import Mapping, Optional, Sequence, cast
 
 import requests
 
 from ticketforge.client.transport.api_transport import DEFAULT_TIMEOUT_SECONDS, ApiTransport
-from ticketforge.models.api_models import (
+from ticketforge.types.api_models import (
     Ticket,
     TicketPage,
     TicketStage,
@@ -18,7 +18,6 @@ class TicketClient:
     _LIST_MINE_PATH = "/api/tforge/workitems/mine"
     _PUBLISH_PATH = "/api/tforge/workitem/publish"
     _WORKITEM_PATH = "/api/tforge/workitem/{ref}"
-
     def __init__(
         self,
         base_url: str,
@@ -60,12 +59,15 @@ class TicketClient:
         title: str,
         description: Optional[str] = None,
         depends_on: Sequence[str] = (),
+        custom_fields: Optional[Mapping[str, str]] = None,
     ) -> Ticket:
         body: dict[str, object] = {"title": title}
         if description is not None:
             body["description"] = description
         if depends_on:
             body["dependsOn"] = list(depends_on)
+        if custom_fields:
+            body["customFields"] = dict(custom_fields)
         response = self._transport.request_with_retry("POST", self._PUBLISH_PATH, body)
         return self._parse_ticket(response)
 
@@ -76,13 +78,15 @@ class TicketClient:
         description: Optional[str],
         stage: TicketStage,
         depends_on: Sequence[str] = (),
+        custom_fields: Optional[Mapping[str, str]] = None,
     ) -> Ticket:
+        # The API replaces the whole set: omitted or empty custom fields erase every value.
         body: dict[str, object] = {
             "title": title,
             "description": description,
             "stage": stage.value,
             "dependsOn": list(depends_on),
-            "customFields": {},
+            "customFields": dict(custom_fields or {}),
         }
         response = self._transport.request_with_retry(
             "PUT", self._WORKITEM_PATH.format(ref=ref), body

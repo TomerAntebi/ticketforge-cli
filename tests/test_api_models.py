@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import pytest
 
 from tests.conftest import workitem_payload
-from ticketforge.models.api_models import Ticket, TicketStage, parse_timestamp
+from ticketforge.types.api_models import Ticket, TicketStage, parse_timestamp
 
 
 # --- Positive ---------------------------------------------------------------

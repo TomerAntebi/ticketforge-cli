@@ -1,19 +1,13 @@
-"""Everything that describes TicketForge data, in three clearly separated sections:
-
-1. Shared building blocks (stage enum, timestamp parsing)
-2. Wire types: the raw JSON shapes the API sends (the API calls tickets "workitems")
-3. Domain objects: what the rest of the app works with
-"""
+"""TicketForge data: the stage enum, raw API JSON shapes, and the objects the app uses."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import NotRequired, Optional, TypedDict
+from typing import Mapping, NotRequired, Optional, TypedDict
 
 
-# --- 1. Shared building blocks ------------------------------------------------
 class TicketStage(str, Enum):
     OPEN = "open"
     IN_PROGRESS = "in_progress"
@@ -26,7 +20,7 @@ def parse_timestamp(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-# --- 2. Wire types (API JSON, never used outside parsing) ---------------------
+# Wire types: raw API JSON, used only for parsing. The API calls tickets "workitems".
 class WorkItemPayload(TypedDict):
     ref: str
     title: str
@@ -35,10 +29,28 @@ class WorkItemPayload(TypedDict):
     created: str
     updated: NotRequired[str]
     dependsOn: NotRequired[list[str]]
+    customFields: NotRequired[dict[str, str]]
 
 
 class WorkItemEnvelopePayload(TypedDict):
     workitem: WorkItemPayload
+
+
+class CustomFieldPayload(TypedDict):
+    id: str
+    name: str
+    label: str
+    type: str
+    created: str
+    updated: str
+
+
+class CustomFieldEnvelopePayload(TypedDict):
+    customField: CustomFieldPayload
+
+
+class CustomFieldListPayload(TypedDict):
+    customFields: list[CustomFieldPayload]
 
 
 class PaginationPayload(TypedDict):
@@ -52,7 +64,6 @@ class WorkItemListPayload(TypedDict):
     pagination: PaginationPayload
 
 
-# --- 3. Domain objects (what the app uses) ------------------------------------
 @dataclass(frozen=True)
 class Ticket:
     ref: str
@@ -62,6 +73,7 @@ class Ticket:
     created: datetime
     updated: Optional[datetime] = None
     depends_on: tuple[str, ...] = field(default_factory=tuple)
+    custom_fields: Mapping[str, str] = field(default_factory=dict)
 
     @classmethod
     def from_payload(cls, payload: WorkItemPayload) -> Ticket:
@@ -74,6 +86,26 @@ class Ticket:
             created=parse_timestamp(payload["created"]),
             updated=parse_timestamp(updated_value) if updated_value else None,
             depends_on=tuple(payload.get("dependsOn", [])),
+            custom_fields=dict(payload.get("customFields", {})),
+        )
+
+
+@dataclass(frozen=True)
+class CustomField:
+    id: str
+    name: str
+    label: str
+    type: str
+    created: datetime
+
+    @classmethod
+    def from_payload(cls, payload: CustomFieldPayload) -> CustomField:
+        return cls(
+            id=payload["id"],
+            name=payload["name"],
+            label=payload["label"],
+            type=payload["type"],
+            created=parse_timestamp(payload["created"]),
         )
 
 

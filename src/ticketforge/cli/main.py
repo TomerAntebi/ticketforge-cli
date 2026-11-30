@@ -4,10 +4,11 @@ import sys
 from typing import Optional, Sequence
 
 from ticketforge.cli.commands.account_commands import add_account_parsers
+from ticketforge.cli.commands.custom_field_commands import add_custom_field_parsers
 from ticketforge.cli.commands.ticket_commands import add_ticket_parsers
 from ticketforge.cli.output import RED, colorize
-from ticketforge.config.settings import SettingsStore
-from ticketforge.exceptions.errors import RateLimitError, TicketForgeError
+from ticketforge.cli.settings import SettingsStore
+from ticketforge.types.errors import RateLimitError, TicketForgeError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -18,6 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     subcommands = parser.add_subparsers(dest="command", required=True)
     add_account_parsers(subcommands)
     add_ticket_parsers(subcommands)
+    add_custom_field_parsers(subcommands)
     return parser
 
 

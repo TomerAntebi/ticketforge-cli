@@ -4,7 +4,7 @@ from typing import Callable
 
 import requests
 
-from ticketforge.exceptions.errors import RateLimitError
+from ticketforge.types.errors import RateLimitError
 
 logger = logging.getLogger(__name__)
 

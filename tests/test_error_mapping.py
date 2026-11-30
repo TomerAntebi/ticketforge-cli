@@ -2,13 +2,10 @@ import pytest
 
 from tests.conftest import error_response, make_response
 from ticketforge.client.transport.error_mapping import raise_for_api_error
-from ticketforge.exceptions.errors import (
-    AuthenticationError,
+from ticketforge.types.errors import (
     RateLimitError,
     TicketForgeApiError,
-    TicketNotFoundError,
     TicketValidationError,
-    UsernameTakenError,
 )
 
 
@@ -18,30 +15,32 @@ def test_success_response_raises_nothing() -> None:
 
 
 # --- Negative: the API signals the failure type in the `err` code -----------
-@pytest.mark.parametrize(
-    ("error_code", "expected_error"),
-    [
-        ("not_found", TicketNotFoundError),
-        ("user_exists", UsernameTakenError),
-        ("invalid_input", TicketValidationError),
-        ("missing_fields", TicketValidationError),
-        ("invalid_cursor", TicketValidationError),
-        ("unauthorized", AuthenticationError),
-    ],
-)
-def test_error_code_is_mapped_to_a_domain_error(error_code: str, expected_error: type) -> None:
-    with pytest.raises(expected_error):
+@pytest.mark.parametrize("error_code", ["invalid_input", "missing_fields", "invalid_cursor"])
+def test_validation_codes_are_mapped_to_a_validation_error(error_code: str) -> None:
+    with pytest.raises(TicketValidationError):
         raise_for_api_error(error_response(error_code))
 
 
+@pytest.mark.parametrize("error_code", ["not_found", "user_exists", "duplicate", "unauthorized"])
+def test_other_codes_become_an_api_error_that_keeps_the_code(error_code: str) -> None:
+    with pytest.raises(TicketForgeApiError) as caught:
+        raise_for_api_error(error_response(error_code))
+
+    assert caught.value.error_code == error_code
+    assert caught.value.status_code == 400
+
+
 def test_error_message_comes_from_the_response_body() -> None:
-    with pytest.raises(TicketNotFoundError, match="TF-99 does not exist"):
+    with pytest.raises(TicketForgeApiError, match="TF-99 does not exist"):
         raise_for_api_error(error_response("not_found", "TF-99 does not exist"))
 
 
-def test_http_401_is_an_authentication_error() -> None:
-    with pytest.raises(AuthenticationError):
+def test_http_401_without_an_error_code_is_an_api_error_with_the_status() -> None:
+    with pytest.raises(TicketForgeApiError) as caught:
         raise_for_api_error(make_response(401, text="nope"))
+
+    assert caught.value.status_code == 401
+    assert caught.value.error_code is None
 
 
 def test_rate_limit_reads_retry_after_and_reset_headers() -> None:

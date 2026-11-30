@@ -3,22 +3,16 @@ from typing import Optional
 
 import requests
 
-from ticketforge.exceptions.errors import (
-    AuthenticationError,
+from ticketforge.types.api_models import parse_timestamp
+from ticketforge.types.errors import (
     RateLimitError,
     TicketForgeApiError,
-    TicketNotFoundError,
     TicketValidationError,
-    UsernameTakenError,
 )
-from ticketforge.models.api_models import parse_timestamp
 
 # The API reports most failures as HTTP 400 and distinguishes them only by the
 # `err` code in the JSON body, so status codes alone cannot be trusted.
 VALIDATION_ERROR_CODES = frozenset({"invalid_input", "missing_fields", "invalid_cursor"})
-NOT_FOUND_ERROR_CODE = "not_found"
-USERNAME_TAKEN_ERROR_CODE = "user_exists"
-UNAUTHORIZED_ERROR_CODE = "unauthorized"
 RATE_LIMIT_ERROR_CODE = "rate_limit_exceeded"
 
 
@@ -29,21 +23,15 @@ def raise_for_api_error(response: requests.Response) -> None:
     status = response.status_code
     error_code, message = _read_error_body(response)
 
-    if status == 401 or error_code == UNAUTHORIZED_ERROR_CODE:
-        raise AuthenticationError(message)
     if status == 429 or error_code == RATE_LIMIT_ERROR_CODE:
         raise RateLimitError(
             message,
             reset_at=_read_reset_time(response),
             retry_after_seconds=_read_retry_after(response),
         )
-    if error_code == NOT_FOUND_ERROR_CODE:
-        raise TicketNotFoundError(message)
-    if error_code == USERNAME_TAKEN_ERROR_CODE:
-        raise UsernameTakenError(message)
     if error_code in VALIDATION_ERROR_CODES:
         raise TicketValidationError(message)
-    raise TicketForgeApiError(message, status)
+    raise TicketForgeApiError(message, status, error_code)
 
 
 def _read_error_body(response: requests.Response) -> tuple[Optional[str], str]:

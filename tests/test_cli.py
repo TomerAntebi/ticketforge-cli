@@ -10,14 +10,13 @@ import ticketforge.cli.commands.account_commands as account_module
 import ticketforge.cli.commands.ticket_commands as ticket_module
 from tests.conftest import FailingGateway, FakeGateway, make_page, make_ticket
 from ticketforge.cli.main import build_parser, run
-from ticketforge.config.settings import DEFAULT_BASE_URL, Settings, SettingsStore
-from ticketforge.exceptions.errors import (
-    AuthenticationError,
+from ticketforge.cli.settings import DEFAULT_BASE_URL, Settings, SettingsStore
+from ticketforge.types.errors import (
     RateLimitError,
+    TicketForgeApiError,
     TicketForgeError,
-    UsernameTakenError,
 )
-from ticketforge.models.api_models import TicketStage
+from ticketforge.types.api_models import TicketStage
 from ticketforge.services.ticket_service import TicketService
 
 
@@ -244,6 +243,7 @@ def test_create_prints_the_new_ticket(
         "title": "New thing",
         "description": "Details",
         "depends_on": ["TF-2"],
+        "custom_fields": None,
     }
 
 
@@ -286,7 +286,9 @@ def test_register_with_a_taken_username_fails(
     monkeypatch.setattr(
         account_module,
         "AccountClient",
-        lambda base_url: FakeAccountClient(UsernameTakenError("Username already exists")),
+        lambda base_url: FakeAccountClient(
+            TicketForgeApiError("Username already exists", 400, "user_exists")
+        ),
     )
 
     assert run(["register", "--username", "tomer"]) == 1
@@ -313,7 +315,7 @@ def test_setup_does_not_save_credentials_when_login_fails(
 ) -> None:
     monkeypatch.setattr(account_module, "getpass", lambda prompt: "wrong")
     monkeypatch.setattr(
-        account_module, "TicketClient", lambda *args: FailingGateway(AuthenticationError("Bad login"))
+        account_module, "TicketClient", lambda *args: FailingGateway(TicketForgeApiError("Bad login", 401, "unauthorized"))
     )
 
     assert run(["setup", "--username", "tomer"]) == 1

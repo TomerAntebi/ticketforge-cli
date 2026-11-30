@@ -1,8 +1,8 @@
 import pytest
 
 from tests.conftest import FakeGateway, make_page, make_ticket
-from ticketforge.exceptions.errors import TicketNotFoundError, TicketValidationError
-from ticketforge.models.api_models import TicketStage
+from ticketforge.types.api_models import TicketStage
+from ticketforge.types.errors import TicketForgeApiError, TicketValidationError
 from ticketforge.services.ticket_service import TicketService
 
 
@@ -86,7 +86,7 @@ def test_update_with_a_blank_title_is_rejected() -> None:
 def test_update_of_an_unknown_ticket_fails_and_sends_no_update() -> None:
     gateway = FakeGateway()
 
-    with pytest.raises(TicketNotFoundError):
+    with pytest.raises(TicketForgeApiError, match="not found"):
         TicketService(gateway).update_ticket("TF-999", title="New")
 
     assert gateway.updated == []

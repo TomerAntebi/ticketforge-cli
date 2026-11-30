@@ -10,9 +10,9 @@ from ticketforge.cli.output import (
     format_ticket_details,
     format_ticket_table,
 )
+from ticketforge.cli.settings import SettingsStore
 from ticketforge.client.ticket_client import TicketClient
-from ticketforge.config.settings import SettingsStore
-from ticketforge.models.api_models import TicketPage, TicketStage
+from ticketforge.types.api_models import TicketPage, TicketStage
 from ticketforge.services.ticket_service import TicketService
 
 
@@ -25,6 +25,26 @@ def create_ticket_service(store: SettingsStore) -> TicketService:
 
 
 # --- Argument parsers ---------------------------------------------------------
+def parse_custom_field_assignment(text: str) -> tuple[str, str]:
+    """Split NAME=VALUE at the first "=", so values may contain "=" themselves."""
+    name, separator, value = text.partition("=")
+    if not separator or not name:
+        raise argparse.ArgumentTypeError(f"expected NAME=VALUE, got '{text}'")
+    return name, value
+
+
+def add_custom_field_option(command: argparse.ArgumentParser, help_text: str) -> None:
+    command.add_argument(
+        "--custom-field",
+        action="append",
+        type=parse_custom_field_assignment,
+        default=None,
+        dest="custom_fields",
+        metavar="NAME=VALUE",
+        help=help_text,
+    )
+
+
 def add_ticket_parsers(
     subcommands: "argparse._SubParsersAction[argparse.ArgumentParser]",
 ) -> None:
@@ -43,6 +63,7 @@ def add_ticket_parsers(
     create.add_argument("title")
     create.add_argument("--description")
     create.add_argument("--depends-on", nargs="+", default=(), metavar="REF")
+    add_custom_field_option(create, "set a custom field (repeatable)")
     create.set_defaults(handler=handle_create)
 
     update = subcommands.add_parser("update", help="update a ticket")
@@ -57,6 +78,7 @@ def add_ticket_parsers(
         metavar="REF",
         help="replace dependencies; pass no refs to clear them",
     )
+    add_custom_field_option(update, "set a custom field (repeatable); an empty VALUE clears it")
     update.set_defaults(handler=handle_update)
 
 
@@ -114,7 +136,12 @@ def ask_for_next_page() -> bool:
 
 
 def handle_create(args: argparse.Namespace, store: SettingsStore) -> None:
-    ticket = create_ticket_service(store).create_ticket(args.title, args.description, args.depends_on)
+    ticket = create_ticket_service(store).create_ticket(
+        args.title,
+        args.description,
+        args.depends_on,
+        custom_fields=dict(args.custom_fields) if args.custom_fields else None,
+    )
     print(f"{colorize('Created', GREEN)} {describe_ticket(ticket)}")
 
 
@@ -126,5 +153,6 @@ def handle_update(args: argparse.Namespace, store: SettingsStore) -> None:
         description=args.description,
         stage=stage,
         depends_on=args.depends_on,
+        custom_fields=dict(args.custom_fields) if args.custom_fields else None,
     )
     print(f"{colorize('Updated', GREEN)} {describe_ticket(ticket)}")

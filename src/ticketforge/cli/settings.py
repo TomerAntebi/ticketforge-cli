@@ -3,7 +3,7 @@ import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from ticketforge.exceptions.errors import ConfigurationError
+from ticketforge.types.errors import ConfigurationError
 
 DEFAULT_BASE_URL = "https://integrations-assignment-ticketforge.vercel.app"
 DEFAULT_CONFIG_PATH = Path.home() / ".ticketforge" / "config.json"

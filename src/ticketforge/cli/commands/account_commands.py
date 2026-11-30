@@ -2,9 +2,9 @@ import argparse
 from getpass import getpass
 
 from ticketforge.cli.output import BOLD, DIM, GREEN, colorize
+from ticketforge.cli.settings import DEFAULT_BASE_URL, Settings, SettingsStore
 from ticketforge.client.account_client import AccountClient
 from ticketforge.client.ticket_client import TicketClient
-from ticketforge.config.settings import DEFAULT_BASE_URL, Settings, SettingsStore
 from ticketforge.services.ticket_service import TicketService
 
 

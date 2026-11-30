@@ -51,12 +51,10 @@ On any failure the command prints `Error: ...` to stderr and exits with code `1`
 
 ## How it works
 ```
-cli/         argparse commands and terminal output (wires the layers together, no HTTP of its own)
+cli/         argparse commands, terminal output and saved settings (wires the layers together, no HTTP of its own)
 services/    ticket rules: validation, partial update, paging
 client/      TicketClient and AccountClient, plus transport (HTTP, error mapping, 429 retry)
-models/      API payload types and ticket objects
-config/      saved settings
-exceptions/  domain errors shared by every layer
+types/       API payload types, ticket objects and the errors shared by every layer
 ```
 
 Layers depend downward only. Tests use in-memory fakes instead of the network.
